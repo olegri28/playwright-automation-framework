@@ -60,6 +60,50 @@ test.describe('TodoMVC', () => {
     });
   }
 
+  test('edits a todo title', async ({ todoPage }) => {
+    await todoPage.addTodo(todos.first);
+    await todoPage.addTodo(todos.second);
+
+    await todoPage.editTodo(todos.first, todos.edited);
+
+    await expect(todoPage.todoLabels).toHaveText([todos.edited, todos.second]);
+    await expect(todoPage.remainingCount).toHaveText('2 items left');
+  });
+
+  test('marks all todos as completed with toggle all', async ({ todoPage }) => {
+    await todoPage.addTodo(todos.first);
+    await todoPage.addTodo(todos.second);
+    await expect(todoPage.remainingCount).toHaveText('2 items left');
+
+    await todoPage.toggleAll();
+
+    await expect(todoPage.todoItems).toHaveClass([/completed/, /completed/]);
+    await expect(todoPage.remainingCount).toHaveText('0 items left');
+  });
+
+  test('clears completed todos and keeps the active ones', async ({ todoPage }) => {
+    await todoPage.addTodo(todos.first);
+    await todoPage.addTodo(todos.second);
+    await todoPage.completeTodo(todos.first);
+
+    await todoPage.clearCompleted();
+
+    await expect(todoPage.todoLabels).toHaveText([todos.second]);
+    await expect(todoPage.remainingCount).toHaveText('1 item left');
+  });
+
+  test('keeps todos and their state after a page reload', async ({ todoPage, page }) => {
+    await todoPage.addTodo(todos.first);
+    await todoPage.addTodo(todos.second);
+    await todoPage.completeTodo(todos.first);
+
+    await page.reload();
+
+    await expect(todoPage.todoLabels).toHaveText([todos.first, todos.second]);
+    await expect(todoPage.item(todos.first).getByRole('checkbox')).toBeChecked();
+    await expect(todoPage.remainingCount).toHaveText('1 item left');
+  });
+
   test('does not create a todo from whitespace-only input', async ({ todoPage }) => {
     await todoPage.addTodo('   ');
     // A valid todo anchors the check: positive assertions wait for the list to update.

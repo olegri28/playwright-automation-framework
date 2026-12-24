@@ -5,8 +5,8 @@ export function expectPost(value: unknown): asserts value is Post {
   expect(value).toMatchObject({
     userId: expect.any(Number),
     id: expect.any(Number),
-    title: expect.any(String),
-    body: expect.any(String),
+    title: expect.stringMatching(/\S/),
+    body: expect.stringMatching(/\S/),
   });
 }
 

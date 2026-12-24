@@ -1,20 +1,28 @@
 # Playwright UI & API Test Automation
 
+[![Playwright tests](https://github.com/olegri28/playwright-automation-framework/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/olegri28/playwright-automation-framework/actions/workflows/playwright.yml)
+
 UI and API test automation built with Playwright Test and strict TypeScript.
 The suite tests two public demo services:
 [TodoMVC](https://demo.playwright.dev/todomvc/) for UI and
 [JSONPlaceholder](https://jsonplaceholder.typicode.com/) for API.
 No credentials, proprietary code, or paid services are required.
 
+![Playwright HTML report showing the UI tests passing](docs/report.png)
+
+*Excerpt of the HTML report from a local run: 24 tests, all passed.*
+
 ## What This Project Demonstrates
 
 - **UI automation with Page Object Model:** a single `TodoPage` object holds
   locators and user actions; a custom Playwright fixture provides it to each test.
-- **API testing with Playwright `APIRequestContext`:** checks of status codes,
-  `Content-Type`, response structure, and field values.
+- **API testing with Playwright `APIRequestContext`:** `GET`, `POST`, `PUT`,
+  `PATCH`, and `DELETE` requests with checks of status codes, `Content-Type`,
+  response structure, and field values.
 - **Negative and boundary test design:** invalid and out-of-range post IDs, the
-  last valid ID, an empty filter result, and whitespace-only UI input. Expected
-  results are based on the service's observed behavior.
+  last valid ID, an empty filter result, an update of a nonexistent post, and
+  whitespace-only UI input. Expected results are based on the service's
+  observed behavior.
 - **Strict TypeScript:** strict compiler settings, typed test data, and
   assertion functions that validate API JSON before it is treated as typed data.
 - **CI with GitHub Actions:** type checking, the full test run, and downloadable
@@ -42,27 +50,35 @@ Chromium install step.
 
 ## Test Coverage
 
-16 tests: 6 UI and 10 API.
+24 tests: 10 UI and 14 API.
 
-**UI – TodoMVC (6 tests)**
+**UI – TodoMVC (10 tests)**
 
 | Scenario | Checks |
 |---|---|
 | Add a todo | Title, unchecked state, "1 item left" count, input cleared |
 | Complete a todo | Todo marked completed; the other item stays active |
+| Edit a todo | New title replaces the old one; the other item is unchanged |
+| Toggle all | All todos marked completed; counter changes from "2 items left" to "0 items left" |
+| Clear completed | Completed todos are removed; the active one stays |
+| Reload the page | Todos and their completed state are kept |
 | Delete a todo | Only the selected todo is removed |
 | Active filter | Shows only active todos, then restores All |
 | Completed filter | Shows only completed todos, then restores All |
 | **Negative:** whitespace-only input | No blank todo is created; a valid todo added afterwards is the only item |
 
-**API – JSONPlaceholder `/posts` (10 tests)**
+**API – JSONPlaceholder `/posts` (14 tests)**
 
 | Request | Expected result |
 |---|---|
-| `GET /posts` | 200, JSON `Content-Type`, non-empty list, valid structure for every post, unique positive IDs, non-empty title and body |
+| `GET /posts` | 200, JSON `Content-Type`, non-empty list, valid structure for every post, unique positive IDs |
 | `GET /posts/1` | 200, requested post and owner |
 | **Boundary:** `GET /posts/100` (last ID) | 200, valid post with `id` 100 |
 | `POST /posts` | 201, submitted fields returned, positive integer ID |
+| `PUT /posts/1` | 200, replaced post returned with `id` 1 |
+| `PATCH /posts/1` | 200, only the title differs from the original post |
+| `DELETE /posts/1` | 200, `{}` |
+| **Negative:** `PUT /posts/999999` | 404, `{}` |
 | **Negative:** `GET /posts/999999` | 404, `{}` |
 | **Negative / boundary:** `GET /posts/0`, `/posts/101`, `/posts/abc` (3 separate tests) | 404, `{}` |
 | `GET /posts?userId=1` | 200, only that user's posts |
@@ -73,6 +89,8 @@ Chromium install step.
 ```text
 .github/workflows/
   playwright.yml        # CI: install, type-check, test, upload artifacts
+docs/
+  report.png            # HTML report screenshot used in this README
 fixtures/
   ui.fixture.ts         # todoPage fixture: creates the page object and opens TodoMVC
 pages/
@@ -176,9 +194,10 @@ To view a CI report, download and extract the artifact, then run
 - **Observed API behavior, not REST best practice:** the service returns 404
   for non-numeric IDs such as `abc` (not 400) and `200 []` for unknown user IDs.
   The tests assert this observed behavior.
-- **Simulated writes:** JSONPlaceholder does not save created posts or validate
-  input, so the POST test checks only the response, and negative write cases
-  cannot be tested meaningfully.
+- **Simulated writes:** JSONPlaceholder does not persist `POST`, `PUT`, `PATCH`,
+  or `DELETE` changes, so these tests check only the response. They cannot
+  verify that a change was stored, and input-validation failures cannot be
+  tested.
 - **Chromium only:** UI tests run on desktop Chromium; other browsers, mobile,
   visual, accessibility, and performance testing are out of scope.
 - **Unique todo titles:** the page object finds todo items by title, which

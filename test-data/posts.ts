@@ -10,8 +10,14 @@ export const postData = {
   lastId: 100,
   missingId: 999_999,
   invalidIds: [0, 101, 'abc'],
-  userId: 1,
+  existingUserId: 1,
   unknownUserId: 999_999,
+  updatedPost: {
+    userId: 1,
+    title: 'An updated portfolio automation example',
+    body: 'Updated by a Playwright API test against a public demo.',
+  } satisfies Omit<Post, 'id'>,
+  patchedTitle: 'A patched title',
   newPost: {
     userId: 1,
     title: 'A portfolio automation example',

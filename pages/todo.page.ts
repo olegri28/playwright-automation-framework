@@ -21,7 +21,7 @@ export class TodoPage {
 
   item(title: string): Locator {
     return this.todoItems.filter({
-      has: this.page.getByTestId('todo-title').getByText(title, { exact: true }),
+      has: this.todoLabels.getByText(title, { exact: true }),
     });
   }
 
@@ -32,6 +32,21 @@ export class TodoPage {
 
   async completeTodo(title: string): Promise<void> {
     await this.item(title).getByRole('checkbox').check();
+  }
+
+  async editTodo(title: string, newTitle: string): Promise<void> {
+    await this.item(title).getByTestId('todo-title').dblclick();
+    const editBox = this.todoItems.getByRole('textbox', { name: 'Edit' });
+    await editBox.fill(newTitle);
+    await editBox.press('Enter');
+  }
+
+  async toggleAll(): Promise<void> {
+    await this.page.getByLabel('Mark all as complete').check();
+  }
+
+  async clearCompleted(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Clear completed' }).click();
   }
 
   async deleteTodo(title: string): Promise<void> {
